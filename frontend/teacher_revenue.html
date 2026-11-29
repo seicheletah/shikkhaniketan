@@ -1,0 +1,669 @@
+<!--
+==========================================================================
+ teacher_revenue.html  -  Teacher Revenue, Charts & Excel Export
+ Opens INSIDE the teacher dashboard (teacher.html) via fetch().
+==========================================================================
+-->
+<link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
+<link rel="stylesheet" href="teacher_pages.css">
+
+<style>
+    #tr-wrapper,
+    #tr-wrapper *,
+    #tr-wrapper *::before,
+    #tr-wrapper *::after {
+        box-sizing: border-box;
+    }
+
+    #tr-wrapper {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
+    /* Header */
+    #tr-wrapper .tr-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    /* KPI Summary Cards */
+    #tr-wrapper .tr-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    #tr-wrapper .tr-kpi-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        background: #ffffff;
+        border: 1px solid #d9ece8;
+        border-radius: 16px;
+        padding: 16px 18px;
+        box-shadow: 0 6px 20px rgba(9, 104, 88, 0.06);
+    }
+
+    #tr-wrapper .tr-kpi-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #e6f4f2;
+        color: #127c71;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    #tr-wrapper .tr-kpi-body {
+        min-width: 0;
+        flex: 1;
+    }
+
+    #tr-wrapper .tr-kpi-label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #5e7e7a;
+        margin-bottom: 3px;
+    }
+
+    #tr-wrapper .tr-kpi-value {
+        display: block;
+        font-size: 22px;
+        font-weight: 800;
+        color: #0a3d37;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+    }
+
+    /* Filter Card */
+    #tr-wrapper .tr-filter-card {
+        margin-bottom: 20px;
+    }
+
+    #tr-wrapper .tr-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        align-items: end;
+    }
+
+    #tr-wrapper .tr-filter-grid .tp-field {
+        min-width: 0;
+        width: 100%;
+    }
+
+    #tr-wrapper .tr-filter-grid .tp-input {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    #tr-wrapper .tr-filter-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid #e7f3f0;
+    }
+
+    #tr-wrapper .tr-filter-left,
+    #tr-wrapper .tr-filter-right {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    #tr-wrapper .tr-btn-export {
+        background-color: #0f766e;
+        color: #ffffff;
+    }
+
+    #tr-wrapper .tr-btn-export:hover {
+        background-color: #0a5852;
+    }
+
+    /* Analytics / Charts Grid */
+    #tr-wrapper .tr-charts-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 18px;
+        margin-bottom: 20px;
+    }
+
+    #tr-wrapper .tr-chart-card {
+        margin-bottom: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #tr-wrapper .tr-chart-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    #tr-wrapper .tr-chart-head h2 {
+        margin: 0;
+        font-size: 16.5px;
+        font-weight: 800;
+        color: #0a3d37;
+    }
+
+    #tr-wrapper .tr-chart-sub {
+        display: block;
+        font-size: 12.5px;
+        color: #5e7e7a;
+        margin-top: 2px;
+    }
+
+    #tr-wrapper .tr-chart-readout {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #0d6860;
+        background: #e6f4f2;
+        padding: 5px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #tr-wrapper .tr-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+    }
+
+    #tr-wrapper .tr-svg-chart {
+        display: block;
+        width: 100%;
+        height: 220px;
+    }
+
+    #tr-wrapper .tr-bar-group {
+        cursor: pointer;
+    }
+
+    #tr-wrapper .tr-bar-rect {
+        fill: #127c71;
+        transition: fill 0.15s ease;
+    }
+
+    #tr-wrapper .tr-bar-group:hover .tr-bar-rect,
+    #tr-wrapper .tr-bar-group.is-active .tr-bar-rect {
+        fill: #0a4d46;
+    }
+
+    /* Course Breakdown Bars */
+    #tr-wrapper .tr-course-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    #tr-wrapper .tr-cbar-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    #tr-wrapper .tr-cbar-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 13.5px;
+    }
+
+    #tr-wrapper .tr-cbar-name {
+        font-weight: 700;
+        color: #0a3d37;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    #tr-wrapper .tr-cbar-meta {
+        font-weight: 700;
+        color: #127c71;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    #tr-wrapper .tr-cbar-track {
+        width: 100%;
+        height: 10px;
+        background: #e6f4f2;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    #tr-wrapper .tr-cbar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #127c71, #19a395);
+        border-radius: 999px;
+        transition: width 0.3s ease;
+    }
+
+    #tr-wrapper .tr-chart-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 160px;
+        padding: 18px;
+        text-align: center;
+        font-size: 13.5px;
+        color: #5e7e7a;
+        background: #f6fbfa;
+        border: 1px dashed #d9ece8;
+        border-radius: 12px;
+    }
+
+    /* Sales Table */
+    #tr-wrapper .tr-table-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    #tr-wrapper .tr-table-head h2 {
+        margin: 0;
+        font-size: 17.5px;
+        font-weight: 800;
+        color: #0a3d37;
+    }
+
+    #tr-wrapper .tr-count-badge {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #5e7e7a;
+        background: #f3faf8;
+        border: 1px solid #d9ece8;
+        padding: 5px 12px;
+        border-radius: 999px;
+    }
+
+    #tr-wrapper .tr-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    #tr-wrapper .tr-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    #tr-wrapper .tr-table th {
+        padding: 12px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #5e7e7a;
+        background: #f3faf8;
+        border-bottom: 1px solid #d9ece8;
+        white-space: nowrap;
+    }
+
+    #tr-wrapper .tr-table td {
+        padding: 14px;
+        font-size: 14.5px;
+        color: #1e293b;
+        border-bottom: 1px solid #edf5f3;
+        vertical-align: middle;
+    }
+
+    #tr-wrapper .tr-table tbody tr:hover {
+        background: #f9fdfc;
+    }
+
+    #tr-wrapper .tr-course-cell {
+        font-weight: 700;
+        color: #0a3d37;
+        overflow-wrap: anywhere;
+    }
+
+    #tr-wrapper .tr-amount-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: #e6f4f2;
+        color: #0d6860;
+        font-weight: 700;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    #tr-wrapper .tr-date-cell {
+        color: #475569;
+        font-size: 13.5px;
+        white-space: nowrap;
+    }
+
+    #tr-wrapper .tr-state-cell {
+        text-align: center;
+        padding: 32px 16px;
+        color: #5e7e7a;
+        font-size: 14.5px;
+    }
+
+    /* Pagination */
+    #tr-wrapper .tr-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid #edf5f3;
+    }
+
+    #tr-wrapper .tr-page-info {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #5e7e7a;
+    }
+
+    #tr-wrapper .tr-page-btns {
+        display: flex;
+        gap: 8px;
+    }
+
+    #tr-wrapper .tr-page-btns .tp-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    /* Responsive (Tablet & Mobile) */
+    @media (max-width: 960px) {
+        #main-content {
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #tr-wrapper {
+            padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+
+        #tr-wrapper .tr-summary-grid,
+        #tr-wrapper .tr-filter-grid,
+        #tr-wrapper .tr-charts-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @media (max-width: 640px) {
+        #tr-wrapper .tr-summary-grid {
+            gap: 10px;
+        }
+
+        #tr-wrapper .tr-kpi-card {
+            padding: 14px;
+        }
+
+        #tr-wrapper .tr-kpi-value {
+            font-size: 20px;
+        }
+
+        #tr-wrapper .tp-card {
+            padding: 16px 14px;
+        }
+
+        #tr-wrapper .tp-input {
+            font-size: 16px;
+        }
+
+        #tr-wrapper .tr-filter-left,
+        #tr-wrapper .tr-filter-right,
+        #tr-wrapper .tr-page-btns {
+            width: 100%;
+        }
+
+        #tr-wrapper .tr-filter-left .tp-btn,
+        #tr-wrapper .tr-filter-right .tp-btn,
+        #tr-wrapper .tr-page-btns .tp-btn {
+            flex: 1 1 120px;
+            justify-content: center;
+        }
+
+        #tr-wrapper .tr-svg-chart {
+            height: 200px;
+        }
+
+        /* Convert table rows into clean mobile cards */
+        #tr-wrapper .tr-table thead {
+            display: none;
+        }
+
+        #tr-wrapper .tr-table,
+        #tr-wrapper .tr-table tbody,
+        #tr-wrapper .tr-table tr,
+        #tr-wrapper .tr-table td {
+            display: block;
+            width: 100%;
+        }
+
+        #tr-wrapper .tr-table tr {
+            padding: 12px 0;
+            border-bottom: 1px solid #d9ece8;
+        }
+
+        #tr-wrapper .tr-table tr:last-child {
+            border-bottom: none;
+        }
+
+        #tr-wrapper .tr-table td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 2px;
+            border-bottom: none;
+            text-align: right;
+        }
+
+        #tr-wrapper .tr-table td::before {
+            content: attr(data-label);
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #5e7e7a;
+            text-align: left;
+            flex-shrink: 0;
+        }
+
+        #tr-wrapper .tr-table td.tr-state-cell {
+            display: block;
+            text-align: center;
+            padding: 24px 10px;
+        }
+
+        #tr-wrapper .tr-table td.tr-state-cell::before {
+            content: none;
+        }
+    }
+</style>
+
+<div class="tp-page" id="tr-wrapper">
+
+    <header class="tp-head tr-head">
+        <div>
+            <h1 class="tp-title">Revenue</h1>
+            <p class="tp-subtitle">Track course sales, inspect trends, and export reports to Excel.</p>
+        </div>
+    </header>
+
+    <!-- ================= KPI SUMMARY ================= -->
+    <section class="tr-summary-grid" aria-label="Revenue Summary">
+        <div class="tr-kpi-card">
+            <div class="tr-kpi-icon">
+                <i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
+            </div>
+            <div class="tr-kpi-body">
+                <span class="tr-kpi-label">Revenue (Current Page)</span>
+                <strong class="tr-kpi-value" id="trTotalRevenue">₹0</strong>
+            </div>
+        </div>
+
+        <div class="tr-kpi-card">
+            <div class="tr-kpi-icon">
+                <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+            </div>
+            <div class="tr-kpi-body">
+                <span class="tr-kpi-label">Total Sales</span>
+                <strong class="tr-kpi-value" id="trTotalSales">0</strong>
+            </div>
+        </div>
+
+        <div class="tr-kpi-card">
+            <div class="tr-kpi-icon">
+                <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+            </div>
+            <div class="tr-kpi-body">
+                <span class="tr-kpi-label">Average Sale</span>
+                <strong class="tr-kpi-value" id="trAvgSale">₹0</strong>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= FILTERS & EXCEL EXPORT ================= -->
+    <section class="tp-card tr-filter-card">
+        <form id="trFilterForm" novalidate>
+            <div class="tr-filter-grid">
+                <div class="tp-field">
+                    <label class="tp-label" for="trCourseFilter">Course</label>
+                    <select id="trCourseFilter" class="tp-input">
+                        <option value="">All Courses</option>
+                    </select>
+                </div>
+
+                <div class="tp-field">
+                    <label class="tp-label" for="trFromDate">From Date</label>
+                    <input type="date" id="trFromDate" class="tp-input">
+                </div>
+
+                <div class="tp-field">
+                    <label class="tp-label" for="trToDate">To Date</label>
+                    <input type="date" id="trToDate" class="tp-input">
+                </div>
+            </div>
+
+            <div class="tr-filter-actions">
+                <div class="tr-filter-left">
+                    <button type="submit" class="tp-btn" id="trApplyBtn">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        Apply Filters
+                    </button>
+                    <button type="button" class="tp-btn tp-btn-light" id="trResetBtn">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                        Reset
+                    </button>
+                </div>
+
+                <div class="tr-filter-right">
+                    <button type="button" class="tp-btn tr-btn-export" id="trExportBtn">
+                        <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
+                        Export to Excel
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- ================= REVENUE GRAPHS ================= -->
+    <section class="tr-charts-grid" aria-label="Revenue Analytics">
+        <!-- Daily Revenue Trend -->
+        <div class="tp-card tr-chart-card">
+            <div class="tr-chart-head">
+                <div>
+                    <h2>Daily Revenue Trend</h2>
+                    <span class="tr-chart-sub">Tap or hover a bar to inspect daily earnings (IST)</span>
+                </div>
+                <span class="tr-chart-readout" id="trTrendReadout">No data</span>
+            </div>
+            <div id="trTrendContainer" class="tr-svg-wrap">
+                <div class="tr-chart-empty">Loading chart...</div>
+            </div>
+        </div>
+
+        <!-- Revenue Breakdown by Course -->
+        <div class="tp-card tr-chart-card">
+            <div class="tr-chart-head">
+                <div>
+                    <h2>Revenue by Course</h2>
+                    <span class="tr-chart-sub">Share of earnings across courses</span>
+                </div>
+            </div>
+            <div id="trCourseBreakdown" class="tr-course-bars">
+                <div class="tr-chart-empty">Loading breakdown...</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SALES TABLE ================= -->
+    <section class="tp-card">
+        <div class="tr-table-head">
+            <h2>Course Sales</h2>
+            <span class="tr-count-badge" id="trRangeBadge">Loading...</span>
+        </div>
+
+        <div class="tr-table-wrap">
+            <table class="tr-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Course Name</th>
+                        <th>Amount</th>
+                        <th>Date &amp; Time (IST)</th>
+                    </tr>
+                </thead>
+                <tbody id="trTableBody">
+                    <tr>
+                        <td colspan="4" class="tr-state-cell">Loading revenue records...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tr-pagination">
+            <span class="tr-page-info" id="trPageInfo">Page 1</span>
+            <div class="tr-page-btns">
+                <button type="button" class="tp-btn tp-btn-light" id="trPrevBtn" disabled>
+                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                    Previous
+                </button>
+                <button type="button" class="tp-btn tp-btn-light" id="trNextBtn" disabled>
+                    Next
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <div class="tp-toast" id="trToast"></div>
+</div>
+
+<script src="teacher_revenue.js?v=2"></script>

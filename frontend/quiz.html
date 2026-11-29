@@ -1,0 +1,156 @@
+<!--
+==========================================================================
+ quiz.html  -  Student Quiz Placeholder (HTML fragment)
+ Opens INSIDE the student dashboard (student.html) via fetch().
+==========================================================================
+-->
+<style>
+    #qz-wrapper,
+    #qz-wrapper *,
+    #qz-wrapper *::before,
+    #qz-wrapper *::after {
+        box-sizing: border-box;
+    }
+
+    #qz-wrapper {
+        width: 100%;
+        max-width: 100%;
+        min-height: calc(100vh - 140px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+    }
+
+    #qz-wrapper .qz-card {
+        width: 100%;
+        max-width: 520px;
+        background: #ffffff;
+        border: 1px solid #d9ece8;
+        border-radius: 18px;
+        padding: 40px 32px;
+        text-align: center;
+        box-shadow: 0 8px 24px rgba(9, 104, 88, 0.07);
+    }
+
+    #qz-wrapper .qz-icon-box {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 18px;
+        border-radius: 16px;
+        background: #e6f4f2;
+        color: #096858;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    #qz-wrapper .qz-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: #e6f4f2;
+        color: #096858;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin-bottom: 14px;
+    }
+
+    #qz-wrapper .qz-badge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #127c71;
+    }
+
+    #qz-wrapper .qz-title {
+        margin: 0 0 10px;
+        font-size: 24px;
+        font-weight: 800;
+        color: #0a3d37;
+        line-height: 1.25;
+    }
+
+    #qz-wrapper .qz-desc {
+        margin: 0 auto 26px;
+        max-width: 400px;
+        font-size: 14.5px;
+        line-height: 1.6;
+        color: #5e7e7a;
+    }
+
+    #qz-wrapper .qz-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 22px;
+        border: none;
+        border-radius: 10px;
+        background: #096858;
+        color: #ffffff;
+        font-size: 14.5px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    #qz-wrapper .qz-btn:hover {
+        background: #074f43;
+    }
+
+    #qz-wrapper .qz-btn:active {
+        transform: translateY(1px);
+    }
+
+    @media (max-width: 640px) {
+        #qz-wrapper {
+            min-height: calc(100vh - 180px);
+            padding: 16px 12px calc(110px + env(safe-area-inset-bottom, 0px));
+        }
+
+        #qz-wrapper .qz-card {
+            padding: 30px 20px;
+        }
+
+        #qz-wrapper .qz-title {
+            font-size: 21px;
+        }
+
+        #qz-wrapper .qz-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div id="qz-wrapper">
+    <section class="qz-card" aria-labelledby="qzTitle">
+        <div class="qz-icon-box" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+        </div>
+
+        <span class="qz-badge">
+            <span class="qz-badge-dot"></span>
+            Quizzes &amp; Discussions
+        </span>
+
+        <h1 class="qz-title" id="qzTitle">Feature Coming Soon</h1>
+
+        <p class="qz-desc">
+            Course quizzes and discussions are on the way.
+        </p>
+
+        <button type="button" class="qz-btn"
+                onclick="(document.querySelector('.nav-menu .nav-link[data-page]') || { click: () => window.location.reload() }).click()">
+            Back to Courses
+        </button>
+    </section>
+</div>
