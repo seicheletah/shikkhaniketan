@@ -1,23 +1,31 @@
 import uuid
+import io
+import pandas
 from fastapi import status, HTTPException, APIRouter, Response, UploadFile
+from fastapi.responses import StreamingResponse
 from backend.core.database import SessionDep
-from backend.core.security import TeacherDep, AdminDep, LoginDep
+from backend.core.security import TeacherDep, LoginDep
 from backend.models import (
     Teacher,
     TeacherCreate,
     TeacherResponse,
     TeacherUpdate,
+    TeacherRevenueResponse,
+    TeacherRevenueCourseFilter,
     Course,
     CourseResponse,
     CoursePublicResponse,
     CourseUpdate,
     Enrollment,
+    Purchase,
     GenericMessage,
 )
-from sqlmodel import select
+from sqlmodel import select, col
 from sqlalchemy.exc import SQLAlchemyError
 from backend.utils import upload_to_s3, check_valid_file
 from backend.core.config import settings
+from datetime import datetime, date, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 api_router = APIRouter(prefix="/teachers", tags=["Teachers"])
 
@@ -270,3 +278,156 @@ def delete_self_course(id: uuid.UUID, db_session: SessionDep, current_user: Teac
             detail="An unexpected error has occurred",
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@api_router.get("/me/revenue", response_model=TeacherRevenueResponse)
+def get_revenue(
+    db_session: SessionDep,
+    current_user: TeacherDep,
+    course_id: uuid.UUID | None = None,
+    from_date: date | None = None,
+    to_date: date | None = None,
+    offset: int | None = None,
+    limit: int = 50,
+):
+    """
+    Get own revenue details.
+    """
+    teacher = db_session.exec(
+        select(Teacher).where(Teacher.user_id == current_user.id)
+    ).first()
+    if not teacher:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"teacher id not found"
+        )
+    course = db_session.exec(
+        select(Course)
+        .where(Course.teacher_id == current_user.teacher.phone_no)
+        .where(Course.course_paid == True)
+    ).all()
+    if not course:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"course not found"
+        )
+    course_filter = [
+        TeacherRevenueCourseFilter(id=course.id, course_name=course.course_name)
+        for course in course
+    ]
+    statement = (
+        select(Purchase, Course.course_name)
+        .join(Course)
+        .order_by(col(Purchase.id).desc())
+        .where(
+            Purchase.status == "paid",
+            Course.teacher_id == teacher.phone_no,
+        )
+    )
+    if course_id:
+        statement = statement.where(Course.id == course_id)
+    if from_date and to_date:
+        ist = ZoneInfo("Asia/Kolkata")
+        converted_from_date = datetime.combine(
+            from_date, time.min, tzinfo=ist
+        ).astimezone(timezone.utc)
+        converted_to_date = datetime.combine(
+            to_date + timedelta(days=1), time.min, tzinfo=ist
+        ).astimezone(timezone.utc)
+        statement = statement.where(
+            Purchase.created_at >= converted_from_date,
+            Purchase.created_at <= converted_to_date,
+        )
+    if offset:
+        statement = statement.offset(offset)
+    if limit:
+        statement = statement.limit(limit)
+    course_sale = db_session.exec(statement).all()
+    course_sale_list = []
+    for purchase, course_name in course_sale:
+        course_sale_dict = purchase.model_dump()
+        course_sale_dict["course_name"] = course_name
+        course_sale_list.append(course_sale_dict)
+    return TeacherRevenueResponse(
+        course_filter=course_filter, course_sale=course_sale_list
+    )
+
+
+@api_router.get("/me/revenue-export")
+def export_revenue(
+    current_user: TeacherDep,
+    db_session: SessionDep,
+    course_id: uuid.UUID | None = None,
+    from_date: date | None = None,
+    to_date: date | None = None,
+):
+    """
+    Get excel sheet for own revenue data.
+    """
+    teacher = db_session.exec(
+        select(Teacher).where(Teacher.user_id == current_user.id)
+    ).first()
+    if not teacher:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"teacher id not found"
+        )
+    course = db_session.exec(
+        select(Course)
+        .where(Course.teacher_id == current_user.teacher.phone_no)
+        .where(Course.course_paid == True)
+    ).all()
+    if not course:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"course not found"
+        )
+    statement = (
+        select(Purchase, Course.course_name)
+        .join(Course)
+        .order_by(col(Purchase.id).desc())
+        .where(
+            Purchase.status == "paid",
+            Course.teacher_id == teacher.phone_no,
+        )
+    )
+    if course_id:
+        statement = statement.where(Course.id == course_id)
+    if from_date and to_date:
+        ist = ZoneInfo("Asia/Kolkata")
+        converted_from_date = datetime.combine(
+            from_date, time.min, tzinfo=ist
+        ).astimezone(timezone.utc)
+        converted_to_date = datetime.combine(
+            to_date + timedelta(days=1), time.min, tzinfo=ist
+        ).astimezone(timezone.utc)
+        statement = statement.where(
+            Purchase.created_at >= converted_from_date,
+            Purchase.created_at <= converted_to_date,
+        )
+    course_sale = db_session.exec(statement).all()
+    course_sale_list = []
+    for purchase, course_name in course_sale:
+        course_sale_dict = purchase.model_dump(
+            include={"amount", "currency", "status", "created_at", "course_id"}
+        )
+        course_sale_dict["course_name"] = course_name
+        course_sale_list.append(course_sale_dict)
+    dataframe = pandas.DataFrame(course_sale_list)
+    for column in dataframe.columns:
+        if (
+            pandas.api.types.is_datetime64_any_dtype(dataframe[column])
+            or dataframe[column].dtype == "object"
+        ):
+            try:
+                dataframe[column] = pandas.to_datetime(
+                    dataframe[column]
+                ).dt.tz_localize(None)
+            except (AttributeError, ValueError, TypeError):
+                pass
+    buffer = io.BytesIO()
+    with pandas.ExcelWriter(buffer, engine="openpyxl") as writer:
+        dataframe.to_excel(writer, index=False, sheet_name="Revenue")
+    buffer.seek(0)
+    headers = {"Content-Disposition": 'attachment; filename="revenue_report.xlsx"'}
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=headers,
+    )
