@@ -458,6 +458,26 @@ class TeacherPublicResponse(SQLModel):
     user: UserPublicResponse
 
 
+# teacher course sales model
+class TeacherCourseSale(SQLModel):
+    course_name: str
+    amount: int
+    currency: str
+    created_at: datetime
+
+
+# teacher revenue course filter model
+class TeacherRevenueCourseFilter(SQLModel):
+    id: uuid.UUID
+    course_name: str
+
+
+# teacher revenue response model
+class TeacherRevenueResponse(SQLModel):
+    course_filter: list[TeacherRevenueCourseFilter]
+    course_sale: list[TeacherCourseSale]
+
+
 # course resource type model
 class CourseResourceType(str, Enum):
     document = "document"
